@@ -4,6 +4,8 @@ from math import atan, degrees
 SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 SPEED = 10
+SLOWDOWN = SPEED
+BOOST = SPEED * 2
 
 
 class Player(arcade.Sprite):
@@ -34,6 +36,7 @@ class Gun(arcade.Sprite):
             self.texture = self.texture_gun
             self.is_texture_mirrored = False
 
+
 class MyWindow(arcade.Window):
     def __init__(self, width, height, title):
         super().__init__(width, height, title)
@@ -56,8 +59,6 @@ class MyWindow(arcade.Window):
         self.mouse_x = 0
         self.mouse_y = 0
 
-        self.boost_x = 0 # ускорение по x
-
         self.player_sprites = arcade.SpriteList()
         self.player_sprites.extend([self.player, self.gun])
 
@@ -75,35 +76,23 @@ class MyWindow(arcade.Window):
     def on_update(self, delta_time: float) -> bool | None:
         # self.player.update(delta_time)
         self.update_gun()
-        # Логика boost
-        if self.boost_x:
-            '''if self.boost_x > SPEED / 3 and self.left:
-                self.boost_x = SPEED / 3
-                # self.player.change_x = -SPEED
-            if self.boost_x < -SPEED / 3 and self.right:
-                self.boost_x = -SPEED / 3
-                # self.player.change_x = SPEED'''
-
-            if self.boost_x > 0:
-                self.player.change_x -= SPEED * delta_time
-                self.boost_x -= SPEED * delta_time
-            else:
-                self.player.change_x += SPEED * delta_time
-                self.boost_x += SPEED * delta_time
-
-            if int(self.boost_x * 10) == 0:
-                self.boost_x = 0
-                if self.right and not self.left:
-                    self.player.change_x = SPEED
-                elif self.left and not self.right:
-                    self.player.change_x = -SPEED
-                else:
-                    self.player.change_x = 0
-
-
-            if self.is_touching_wall():
-                self.player.change_x -= self.boost_x
-                self.boost_x = 0
+        # Замедление
+        if self.player.change_x >= SLOWDOWN * delta_time:
+            self.player.change_x -= SLOWDOWN * delta_time
+        elif self.player.change_x >= 0:
+            self.player.change_x = 0
+        if self.player.change_x <= -SLOWDOWN * delta_time:
+            self.player.change_x += SLOWDOWN * delta_time
+        elif self.player.change_x <= 0:
+            self.player.change_x = 0
+        # Ускорение при ходьбе
+        if self.player.change_x < SPEED and self.right:
+            self.player.change_x += BOOST * delta_time
+        if self.player.change_x > -SPEED and self.left:
+            self.player.change_x -= BOOST * delta_time
+        # При касании стены обнуляем импульс
+        if self.is_touching_wall():
+            self.player.change_x = 0
 
         self.physics.update()
 
@@ -133,22 +122,17 @@ class MyWindow(arcade.Window):
 
     def on_key_press(self, key, modifiers):
         if key == arcade.key.D:
-            self.player.change_x += SPEED
             self.right = True
         if key == arcade.key.A:
-            self.player.change_x -= SPEED
             self.left = True
         if key == arcade.key.SPACE:
-            self.boost_x -= self.ux * SPEED
             self.player.change_x -= self.ux * SPEED
             self.player.change_y -= self.uy * SPEED * 2
 
     def on_key_release(self, key, modifiers):
         if key == arcade.key.D:
-            self.player.change_x -= SPEED
             self.right = False
         if key == arcade.key.A:
-            self.player.change_x += SPEED
             self.left = False
 
     def on_mouse_motion(self, mx: int, my: int, dx: int, dy: int):
